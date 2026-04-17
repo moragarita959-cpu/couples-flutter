@@ -1,0 +1,743 @@
+﻿import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../app/providers.dart';
+import '../../domain/entities/course.dart';
+import '../state/schedule_controller.dart';
+import '../state/schedule_state.dart';
+import 'schedule_course_form_page.dart';
+
+class SchedulePage extends ConsumerStatefulWidget {
+  const SchedulePage({super.key});
+
+  static const List<String> _weekdayLabels = <String>[
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
+  ];
+
+  @override
+  ConsumerState<SchedulePage> createState() => _SchedulePageState();
+}
+
+class _SchedulePageState extends ConsumerState<SchedulePage> {
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(scheduleControllerProvider);
+    final controller = ref.read(scheduleControllerProvider.notifier);
+    final allowCreate = state.viewMode != ScheduleViewMode.partner;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF0E1322),
+      appBar: AppBar(
+        title: const Text('Schedule'),
+        backgroundColor: const Color(0xFF11192D),
+        foregroundColor: Colors.white,
+      ),
+      floatingActionButton: allowCreate
+          ? FloatingActionButton.extended(
+              onPressed: () async {
+                final created = await Navigator.of(context).push<bool>(
+                  MaterialPageRoute<bool>(
+                    builder: (_) => const ScheduleCourseFormPage(),
+                  ),
+                );
+                if (created == true) {
+                  await controller.load();
+                }
+              },
+              label: const Text('New course'),
+              icon: const Icon(Icons.add),
+            )
+          : null,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _ScheduleTopBar(
+              currentWeek: state.currentWeek,
+              mode: state.viewMode,
+              onPrevWeek: controller.previousWeek,
+              onNextWeek: controller.nextWeek,
+              onModeChanged: controller.setViewMode,
+            ),
+            if (state.errorMessage != null && state.errorMessage!.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  state.errorMessage!,
+                  style: const TextStyle(color: Color(0xFFFFA8BA)),
+                ),
+              ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: state.viewMode == ScheduleViewMode.compare
+                    ? Column(
+                        children: [
+                          Expanded(
+                            child: _TimetableBoard(
+                              title: 'My schedule',
+                              courses: state.visibleCoursesForMode(
+                                ScheduleViewMode.mine,
+                              ),
+                              weekdayLabels: SchedulePage._weekdayLabels,
+                              onCourseTap: (course) => _handleCourseTap(
+                                context,
+                                controller,
+                                course,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Expanded(
+                            child: _TimetableBoard(
+                              title: 'Partner schedule',
+                              courses: state.visibleCoursesForMode(
+                                ScheduleViewMode.partner,
+                              ),
+                              weekdayLabels: SchedulePage._weekdayLabels,
+                              onCourseTap: (course) => _handleCourseTap(
+                                context,
+                                controller,
+                                course,
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : _TimetableBoard(
+                        title: state.viewMode == ScheduleViewMode.mine
+                            ? 'My schedule'
+                            : 'Partner schedule',
+                        courses: state.visibleCoursesForMode(state.viewMode),
+                        weekdayLabels: SchedulePage._weekdayLabels,
+                        onCourseTap: (course) =>
+                            _handleCourseTap(context, controller, course),
+                      ),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _handleCourseTap(
+    BuildContext context,
+    ScheduleController controller,
+    Course course,
+  ) async {
+    if (course.owner == CourseOwner.partner) {
+      await showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: const Color(0xFF11192D),
+        builder: (context) {
+          return _PartnerCourseSheet(course: course);
+        },
+      );
+      return;
+    }
+
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => ScheduleCourseFormPage(initialCourse: course),
+      ),
+    );
+    if (changed == true) {
+      await controller.load();
+    }
+  }
+}
+
+class _ScheduleTopBar extends StatelessWidget {
+  const _ScheduleTopBar({
+    required this.currentWeek,
+    required this.mode,
+    required this.onPrevWeek,
+    required this.onNextWeek,
+    required this.onModeChanged,
+  });
+
+  final int currentWeek;
+  final ScheduleViewMode mode;
+  final VoidCallback onPrevWeek;
+  final VoidCallback onNextWeek;
+  final ValueChanged<ScheduleViewMode> onModeChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF11192D),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0x2B95A3CF)),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              _WeekIconButton(icon: Icons.chevron_left, onTap: onPrevWeek),
+              Expanded(
+                child: Center(
+                  child: Text(
+                    'Week $currentWeek',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              _WeekIconButton(icon: Icons.chevron_right, onTap: onNextWeek),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: ScheduleViewMode.values.map((item) {
+              final selected = mode == item;
+              String label;
+              switch (item) {
+                case ScheduleViewMode.mine:
+                  label = 'Mine';
+                case ScheduleViewMode.partner:
+                  label = 'Partner';
+                case ScheduleViewMode.compare:
+                  label = 'Compare';
+              }
+              return ChoiceChip(
+                selected: selected,
+                onSelected: (_) => onModeChanged(item),
+                label: Text(label),
+                selectedColor: const Color(0xFF2B3E68),
+                backgroundColor: const Color(0xFF0E1322),
+                side: BorderSide(
+                  color: selected
+                      ? const Color(0xFF5A6FA6)
+                      : const Color(0x304E618D),
+                ),
+                labelStyle: TextStyle(
+                  color: selected ? Colors.white : const Color(0xFFBBC7E8),
+                  fontWeight: FontWeight.w600,
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WeekIconButton extends StatelessWidget {
+  const _WeekIconButton({required this.icon, required this.onTap});
+
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          color: const Color(0xFF0E1322),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: const Color(0x2D8FA0CA)),
+        ),
+        child: Icon(icon, color: Colors.white, size: 20),
+      ),
+    );
+  }
+}
+
+class _TimetableBoard extends StatelessWidget {
+  const _TimetableBoard({
+    required this.title,
+    required this.courses,
+    required this.weekdayLabels,
+    required this.onCourseTap,
+  });
+
+  final String title;
+  final List<Course> courses;
+  final List<String> weekdayLabels;
+  final ValueChanged<Course> onCourseTap;
+
+  static const int _axisStartMinute = 7 * 60;
+  static const int _axisEndMinute = 23 * 60;
+  static const double _hourHeight = 64;
+  static const double _timeColWidth = 58;
+  static const double _dayColWidth = 104;
+  static const double _headerHeight = 34;
+
+  Color _courseColor(Course course) {
+    const palette = <String, Color>{
+      '#E88EA3': Color(0xFFE88EA3),
+      '#6A9DE8': Color(0xFF6A9DE8),
+      '#A985E8': Color(0xFFA985E8),
+      '#77BFA3': Color(0xFF77BFA3),
+      '#F0B26A': Color(0xFFF0B26A),
+      '#5BC0BE': Color(0xFF5BC0BE),
+      '#90C978': Color(0xFF90C978),
+      '#E58B5A': Color(0xFFE58B5A),
+      '#6CB5D9': Color(0xFF6CB5D9),
+      '#B98BE0': Color(0xFFB98BE0),
+    };
+    return palette[course.colorHex] ?? const Color(0xFF7FA0E8);
+  }
+
+  String _minuteLabel(int minute) {
+    final hour = (minute ~/ 60).toString().padLeft(2, '0');
+    final mins = (minute % 60).toString().padLeft(2, '0');
+    return '$hour:$mins';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hourCount = (_axisEndMinute - _axisStartMinute) ~/ 60;
+    final gridHeight = hourCount * _hourHeight;
+    final gridWidth = weekdayLabels.length * _dayColWidth;
+    final totalWidth = _timeColWidth + 3 + gridWidth;
+    final totalHeight = _headerHeight + 1 + gridHeight;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFF11192D),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0x2B95A3CF)),
+      ),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                'Pinch to zoom',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.65),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: InteractiveViewer(
+                minScale: 0.75,
+                maxScale: 1.85,
+                constrained: false,
+                boundaryMargin: const EdgeInsets.all(120),
+                child: SizedBox(
+                  width: totalWidth,
+                  height: totalHeight,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: _timeColWidth,
+                        child: Column(
+                          children: [
+                            const _AxisHeader(label: 'Time'),
+                            ...List<Widget>.generate(hourCount, (index) {
+                              final minute = _axisStartMinute + index * 60;
+                              return _TimeAxisCell(
+                                label: _minuteLabel(minute),
+                                height: _hourHeight,
+                              );
+                            }),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: weekdayLabels.map((label) {
+                              return Container(
+                                width: _dayColWidth,
+                                height: _headerHeight,
+                                margin: const EdgeInsets.only(right: 1),
+                                alignment: Alignment.center,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFF1A2741),
+                                ),
+                                child: Text(
+                                  label,
+                                  style: const TextStyle(
+                                    color: Color(0xFFD5DDF8),
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                          const SizedBox(height: 1),
+                          SizedBox(
+                            width: gridWidth,
+                            height: gridHeight,
+                            child: Stack(
+                              children: [
+                                _GridLines(
+                                  width: gridWidth,
+                                  height: gridHeight,
+                                  dayCount: weekdayLabels.length,
+                                  hourCount: hourCount,
+                                  dayColWidth: _dayColWidth,
+                                  hourHeight: _hourHeight,
+                                ),
+                                ...courses.map((course) {
+                                  final left = (course.weekday - 1) * _dayColWidth + 2;
+                                  final top =
+                                      (course.startMinute - _axisStartMinute) / 60 *
+                                          _hourHeight;
+                                  final rawHeight =
+                                      (course.endMinute - course.startMinute) / 60 *
+                                          _hourHeight;
+                                  final height = rawHeight < 36 ? 36.0 : rawHeight;
+                                  return Positioned(
+                                    left: left,
+                                    top: top < 0 ? 0 : top + 2,
+                                    width: _dayColWidth - 4,
+                                    height: height - 4,
+                                    child: _CourseBlock(
+                                      course: course,
+                                      color: _courseColor(course),
+                                      minuteLabel: _minuteLabel,
+                                      onTap: () => onCourseTap(course),
+                                    ),
+                                  );
+                                }),
+                                if (courses.isEmpty)
+                                  Positioned.fill(
+                                    child: Center(
+                                      child: Text(
+                                        'No courses this week',
+                                        style: TextStyle(
+                                          color: Colors.white.withValues(alpha: 0.45),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AxisHeader extends StatelessWidget {
+  const _AxisHeader({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 34,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: const Color(0xFF1A2741),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Color(0xFFD5DDF8),
+          fontWeight: FontWeight.w700,
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
+}
+
+class _TimeAxisCell extends StatelessWidget {
+  const _TimeAxisCell({required this.label, required this.height});
+
+  final String label;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: height,
+      margin: const EdgeInsets.only(top: 1),
+      alignment: Alignment.topCenter,
+      padding: const EdgeInsets.only(top: 4),
+      color: const Color(0xFF0E1322),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Color(0xFF93A6D8),
+          fontSize: 10.6,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+class _GridLines extends StatelessWidget {
+  const _GridLines({
+    required this.width,
+    required this.height,
+    required this.dayCount,
+    required this.hourCount,
+    required this.dayColWidth,
+    required this.hourHeight,
+  });
+
+  final double width;
+  final double height;
+  final int dayCount;
+  final int hourCount;
+  final double dayColWidth;
+  final double hourHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size(width, height),
+      painter: _GridPainter(
+        dayCount: dayCount,
+        hourCount: hourCount,
+        dayColWidth: dayColWidth,
+        hourHeight: hourHeight,
+      ),
+    );
+  }
+}
+
+class _GridPainter extends CustomPainter {
+  const _GridPainter({
+    required this.dayCount,
+    required this.hourCount,
+    required this.dayColWidth,
+    required this.hourHeight,
+  });
+
+  final int dayCount;
+  final int hourCount;
+  final double dayColWidth;
+  final double hourHeight;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..color = const Color(0x2B667BAF)
+      ..strokeWidth = 1;
+    for (var day = 0; day <= dayCount; day++) {
+      final x = day * dayColWidth;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), line);
+    }
+    for (var hour = 0; hour <= hourCount; hour++) {
+      final y = hour * hourHeight;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _GridPainter oldDelegate) {
+    return oldDelegate.dayCount != dayCount ||
+        oldDelegate.hourCount != hourCount ||
+        oldDelegate.dayColWidth != dayColWidth ||
+        oldDelegate.hourHeight != hourHeight;
+  }
+}
+
+class _CourseBlock extends StatelessWidget {
+  const _CourseBlock({
+    required this.course,
+    required this.color,
+    required this.minuteLabel,
+    required this.onTap,
+  });
+
+  final Course course;
+  final Color color;
+  final String Function(int minute) minuteLabel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: color.withValues(alpha: 0.94),
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                course.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 11.8,
+                  height: 1.2,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${minuteLabel(course.startMinute)}-${minuteLabel(course.endMinute)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Color(0xF1FFFFFF),
+                  fontSize: 10.3,
+                ),
+              ),
+              Text(
+                course.location,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Color(0xE8FFFFFF),
+                  fontSize: 10.2,
+                ),
+              ),
+              if (course.teacher.trim().isNotEmpty)
+                Text(
+                  course.teacher,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xD7FFFFFF),
+                    fontSize: 9.8,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PartnerCourseSheet extends StatelessWidget {
+  const _PartnerCourseSheet({required this.course});
+
+  final Course course;
+
+  String _minuteLabel(int minute) {
+    final hour = (minute ~/ 60).toString().padLeft(2, '0');
+    final mins = (minute % 60).toString().padLeft(2, '0');
+    return '$hour:$mins';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              course.title,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 8),
+            _ReadonlyLine(label: 'Time', value: '${_minuteLabel(course.startMinute)} - ${_minuteLabel(course.endMinute)}'),
+            _ReadonlyLine(label: 'Weekday', value: 'Day ${course.weekday}'),
+            _ReadonlyLine(label: 'Weeks', value: '${course.startWeek} - ${course.endWeek}'),
+            _ReadonlyLine(label: 'Location', value: course.location.isEmpty ? '-' : course.location),
+            _ReadonlyLine(label: 'Teacher', value: course.teacher.isEmpty ? '-' : course.teacher),
+            _ReadonlyLine(label: 'Note', value: course.note.isEmpty ? 'Partner course is read-only.' : course.note),
+            const SizedBox(height: 10),
+            Text(
+              'Partner schedule is read-only in this phase.',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.72),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReadonlyLine extends StatelessWidget {
+  const _ReadonlyLine({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: RichText(
+        text: TextSpan(
+          children: [
+            TextSpan(
+              text: '$label: ',
+              style: const TextStyle(
+                color: Color(0xFF9BB0DF),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            TextSpan(
+              text: value,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+

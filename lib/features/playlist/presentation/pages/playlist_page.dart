@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/providers.dart';
+import '../../../../core/ui/couple_ui.dart';
 import '../../domain/entities/song.dart';
 import '../../domain/entities/song_review.dart';
 import '../widgets/playlist_card.dart';
@@ -199,12 +200,18 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
     final groupedSongs = _groupSongs(state.songs);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Shared playlist')),
-      body: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
+      backgroundColor: CoupleUi.pageBackground,
+      appBar: AppBar(
+        title: const Text('Shared playlist'),
+        backgroundColor: CoupleUi.surface,
+      ),
+      body: DecoratedBox(
+        decoration: CoupleUi.pageBackgroundDecoration(),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
             _ComposerEntry(
               expanded: _composerExpanded,
               songNameController: _songNameController,
@@ -376,6 +383,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
             ),
           ],
         ),
+        ),
       ),
     );
   }
@@ -400,10 +408,8 @@ class _ComposerEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF7F4FA),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE8E0EE)),
+      decoration: CoupleUi.sectionCardDecoration(
+        color: CoupleUi.surfaceMuted,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -438,22 +444,14 @@ class _ComposerEntry extends StatelessWidget {
                 Expanded(
                   child: TextField(
                     controller: songNameController,
-                    decoration: const InputDecoration(
-                      labelText: 'Song title',
-                      border: OutlineInputBorder(),
-                      isDense: true,
-                    ),
+                    decoration: CoupleUi.inputDecoration(labelText: 'Song title'),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: TextField(
                     controller: artistController,
-                    decoration: const InputDecoration(
-                      labelText: 'Artist',
-                      border: OutlineInputBorder(),
-                      isDense: true,
-                    ),
+                    decoration: CoupleUi.inputDecoration(labelText: 'Artist'),
                   ),
                 ),
               ],
@@ -492,10 +490,8 @@ class _PlaylistSectionCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-      decoration: BoxDecoration(
+      decoration: CoupleUi.sectionCardDecoration(
         color: const Color(0xFFFCFBFD),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFECE6F1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -560,10 +556,7 @@ class _EmptySectionHint extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
       margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF7F4FA),
-        borderRadius: BorderRadius.circular(16),
-      ),
+      decoration: CoupleUi.nestedCardDecoration(),
       child: Text(
         text,
         style: const TextStyle(

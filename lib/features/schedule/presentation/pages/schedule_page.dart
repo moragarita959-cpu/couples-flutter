@@ -1,7 +1,8 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/providers.dart';
+import '../../../../core/ui/couple_ui.dart';
 import '../../domain/entities/course.dart';
 import '../state/schedule_controller.dart';
 import '../state/schedule_state.dart';
@@ -32,11 +33,11 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
     final allowCreate = state.viewMode != ScheduleViewMode.partner;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0E1322),
+      backgroundColor: CoupleUi.pageBackground,
       appBar: AppBar(
         title: const Text('Schedule'),
-        backgroundColor: const Color(0xFF11192D),
-        foregroundColor: Colors.white,
+        backgroundColor: CoupleUi.surface,
+        foregroundColor: CoupleUi.textPrimary,
       ),
       floatingActionButton: allowCreate
           ? FloatingActionButton.extended(
@@ -50,78 +51,85 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
                   await controller.load();
                 }
               },
+              backgroundColor: CoupleUi.primary,
               label: const Text('New course'),
               icon: const Icon(Icons.add),
             )
           : null,
       body: SafeArea(
-        child: Column(
-          children: [
-            _ScheduleTopBar(
-              currentWeek: state.currentWeek,
-              mode: state.viewMode,
-              onPrevWeek: controller.previousWeek,
-              onNextWeek: controller.nextWeek,
-              onModeChanged: controller.setViewMode,
-            ),
-            if (state.errorMessage != null && state.errorMessage!.isNotEmpty)
+        child: DecoratedBox(
+          decoration: CoupleUi.pageBackgroundDecoration(),
+          child: Column(
+            children: <Widget>[
               Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  state.errorMessage!,
-                  style: const TextStyle(color: Color(0xFFFFA8BA)),
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                child: _ScheduleTopBar(
+                  currentWeek: state.currentWeek,
+                  mode: state.viewMode,
+                  onPrevWeek: controller.previousWeek,
+                  onNextWeek: controller.nextWeek,
+                  onModeChanged: controller.setViewMode,
                 ),
               ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: state.viewMode == ScheduleViewMode.compare
-                    ? Column(
-                        children: [
-                          Expanded(
-                            child: _TimetableBoard(
-                              title: 'My schedule',
-                              courses: state.visibleCoursesForMode(
-                                ScheduleViewMode.mine,
-                              ),
-                              weekdayLabels: SchedulePage._weekdayLabels,
-                              onCourseTap: (course) => _handleCourseTap(
-                                context,
-                                controller,
-                                course,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Expanded(
-                            child: _TimetableBoard(
-                              title: 'Partner schedule',
-                              courses: state.visibleCoursesForMode(
-                                ScheduleViewMode.partner,
-                              ),
-                              weekdayLabels: SchedulePage._weekdayLabels,
-                              onCourseTap: (course) => _handleCourseTap(
-                                context,
-                                controller,
-                                course,
+              if (state.errorMessage != null && state.errorMessage!.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    state.errorMessage!,
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: state.viewMode == ScheduleViewMode.compare
+                      ? Column(
+                          children: <Widget>[
+                            Expanded(
+                              child: _TimetableBoard(
+                                title: 'My schedule',
+                                courses: state.visibleCoursesForMode(
+                                  ScheduleViewMode.mine,
+                                ),
+                                weekdayLabels: SchedulePage._weekdayLabels,
+                                onCourseTap: (course) => _handleCourseTap(
+                                  context,
+                                  controller,
+                                  course,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
-                      )
-                    : _TimetableBoard(
-                        title: state.viewMode == ScheduleViewMode.mine
-                            ? 'My schedule'
-                            : 'Partner schedule',
-                        courses: state.visibleCoursesForMode(state.viewMode),
-                        weekdayLabels: SchedulePage._weekdayLabels,
-                        onCourseTap: (course) =>
-                            _handleCourseTap(context, controller, course),
-                      ),
+                            const SizedBox(height: 8),
+                            Expanded(
+                              child: _TimetableBoard(
+                                title: 'Partner schedule',
+                                courses: state.visibleCoursesForMode(
+                                  ScheduleViewMode.partner,
+                                ),
+                                weekdayLabels: SchedulePage._weekdayLabels,
+                                onCourseTap: (course) => _handleCourseTap(
+                                  context,
+                                  controller,
+                                  course,
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      : _TimetableBoard(
+                          title: state.viewMode == ScheduleViewMode.mine
+                              ? 'My schedule'
+                              : 'Partner schedule',
+                          courses: state.visibleCoursesForMode(state.viewMode),
+                          weekdayLabels: SchedulePage._weekdayLabels,
+                          onCourseTap: (course) =>
+                              _handleCourseTap(context, controller, course),
+                        ),
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-          ],
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
@@ -135,7 +143,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
     if (course.owner == CourseOwner.partner) {
       await showModalBottomSheet<void>(
         context: context,
-        backgroundColor: const Color(0xFF11192D),
+        backgroundColor: CoupleUi.surface,
         builder: (context) {
           return _PartnerCourseSheet(course: course);
         },
@@ -172,24 +180,19 @@ class _ScheduleTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-      decoration: BoxDecoration(
-        color: const Color(0xFF11192D),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0x2B95A3CF)),
-      ),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      decoration: CoupleUi.sectionCardDecoration(),
       child: Column(
-        children: [
+        children: <Widget>[
           Row(
-            children: [
+            children: <Widget>[
               _WeekIconButton(icon: Icons.chevron_left, onTap: onPrevWeek),
               Expanded(
                 child: Center(
                   child: Text(
                     'Week $currentWeek',
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: CoupleUi.textPrimary,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),
@@ -199,7 +202,7 @@ class _ScheduleTopBar extends StatelessWidget {
               _WeekIconButton(icon: Icons.chevron_right, onTap: onNextWeek),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -218,15 +221,15 @@ class _ScheduleTopBar extends StatelessWidget {
                 selected: selected,
                 onSelected: (_) => onModeChanged(item),
                 label: Text(label),
-                selectedColor: const Color(0xFF2B3E68),
-                backgroundColor: const Color(0xFF0E1322),
+                selectedColor: const Color(0xFFF6E8EE),
+                backgroundColor: CoupleUi.surfaceMuted,
                 side: BorderSide(
                   color: selected
-                      ? const Color(0xFF5A6FA6)
-                      : const Color(0x304E618D),
+                      ? CoupleUi.primaryStrong.withValues(alpha: 0.4)
+                      : CoupleUi.sectionBorder,
                 ),
                 labelStyle: TextStyle(
-                  color: selected ? Colors.white : const Color(0xFFBBC7E8),
+                  color: selected ? CoupleUi.primaryStrong : CoupleUi.textSecondary,
                   fontWeight: FontWeight.w600,
                 ),
               );
@@ -250,14 +253,14 @@ class _WeekIconButton extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(999),
       child: Container(
-        width: 32,
-        height: 32,
+        width: 34,
+        height: 34,
         decoration: BoxDecoration(
-          color: const Color(0xFF0E1322),
+          color: CoupleUi.surfaceMuted,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: const Color(0x2D8FA0CA)),
+          border: Border.all(color: CoupleUi.sectionBorder),
         ),
-        child: Icon(icon, color: Colors.white, size: 20),
+        child: Icon(icon, color: CoupleUi.textPrimary, size: 20),
       ),
     );
   }
@@ -314,39 +317,35 @@ class _TimetableBoard extends StatelessWidget {
     final totalHeight = _headerHeight + 1 + gridHeight;
 
     return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFF11192D),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0x2B95A3CF)),
-      ),
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+      decoration: CoupleUi.sectionCardDecoration(),
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+        children: <Widget>[
           Row(
-            children: [
+            children: <Widget>[
               Text(
                 title,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: CoupleUi.textPrimary,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const Spacer(),
-              Text(
+              const Text(
                 'Pinch to zoom',
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.65),
+                  color: CoupleUi.textTertiary,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Expanded(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
               child: InteractiveViewer(
                 minScale: 0.75,
                 maxScale: 1.85,
@@ -357,11 +356,11 @@ class _TimetableBoard extends StatelessWidget {
                   height: totalHeight,
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+                    children: <Widget>[
                       SizedBox(
                         width: _timeColWidth,
                         child: Column(
-                          children: [
+                          children: <Widget>[
                             const _AxisHeader(label: 'Time'),
                             ...List<Widget>.generate(hourCount, (index) {
                               final minute = _axisStartMinute + index * 60;
@@ -376,7 +375,7 @@ class _TimetableBoard extends StatelessWidget {
                       const SizedBox(width: 3),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+                        children: <Widget>[
                           Row(
                             children: weekdayLabels.map((label) {
                               return Container(
@@ -385,12 +384,12 @@ class _TimetableBoard extends StatelessWidget {
                                 margin: const EdgeInsets.only(right: 1),
                                 alignment: Alignment.center,
                                 decoration: const BoxDecoration(
-                                  color: Color(0xFF1A2741),
+                                  color: CoupleUi.surfaceMuted,
                                 ),
                                 child: Text(
                                   label,
                                   style: const TextStyle(
-                                    color: Color(0xFFD5DDF8),
+                                    color: CoupleUi.textSecondary,
                                     fontWeight: FontWeight.w700,
                                     fontSize: 12,
                                   ),
@@ -403,7 +402,7 @@ class _TimetableBoard extends StatelessWidget {
                             width: gridWidth,
                             height: gridHeight,
                             child: Stack(
-                              children: [
+                              children: <Widget>[
                                 _GridLines(
                                   width: gridWidth,
                                   height: gridHeight,
@@ -435,12 +434,12 @@ class _TimetableBoard extends StatelessWidget {
                                   );
                                 }),
                                 if (courses.isEmpty)
-                                  Positioned.fill(
+                                  const Positioned.fill(
                                     child: Center(
                                       child: Text(
                                         'No courses this week',
                                         style: TextStyle(
-                                          color: Colors.white.withValues(alpha: 0.45),
+                                          color: CoupleUi.textTertiary,
                                         ),
                                       ),
                                     ),
@@ -473,13 +472,13 @@ class _AxisHeader extends StatelessWidget {
       height: 34,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: const Color(0xFF1A2741),
-        borderRadius: BorderRadius.circular(6),
+        color: CoupleUi.surfaceMuted,
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         label,
         style: const TextStyle(
-          color: Color(0xFFD5DDF8),
+          color: CoupleUi.textSecondary,
           fontWeight: FontWeight.w700,
           fontSize: 12,
         ),
@@ -501,11 +500,11 @@ class _TimeAxisCell extends StatelessWidget {
       margin: const EdgeInsets.only(top: 1),
       alignment: Alignment.topCenter,
       padding: const EdgeInsets.only(top: 4),
-      color: const Color(0xFF0E1322),
+      color: CoupleUi.surface,
       child: Text(
         label,
         style: const TextStyle(
-          color: Color(0xFF93A6D8),
+          color: CoupleUi.textTertiary,
           fontSize: 10.6,
           fontWeight: FontWeight.w600,
         ),
@@ -561,7 +560,7 @@ class _GridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final line = Paint()
-      ..color = const Color(0x2B667BAF)
+      ..color = const Color(0x1FC2B6CA)
       ..strokeWidth = 1;
     for (var day = 0; day <= dayCount; day++) {
       final x = day * dayColWidth;
@@ -607,7 +606,7 @@ class _CourseBlock extends StatelessWidget {
           padding: const EdgeInsets.all(6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+            children: <Widget>[
               Text(
                 course.title,
                 maxLines: 2,
@@ -676,27 +675,43 @@ class _PartnerCourseSheet extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+          children: <Widget>[
             Text(
               course.title,
               style: const TextStyle(
-                color: Colors.white,
+                color: CoupleUi.textPrimary,
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
               ),
             ),
             const SizedBox(height: 8),
-            _ReadonlyLine(label: 'Time', value: '${_minuteLabel(course.startMinute)} - ${_minuteLabel(course.endMinute)}'),
+            _ReadonlyLine(
+              label: 'Time',
+              value:
+                  '${_minuteLabel(course.startMinute)} - ${_minuteLabel(course.endMinute)}',
+            ),
             _ReadonlyLine(label: 'Weekday', value: 'Day ${course.weekday}'),
-            _ReadonlyLine(label: 'Weeks', value: '${course.startWeek} - ${course.endWeek}'),
-            _ReadonlyLine(label: 'Location', value: course.location.isEmpty ? '-' : course.location),
-            _ReadonlyLine(label: 'Teacher', value: course.teacher.isEmpty ? '-' : course.teacher),
-            _ReadonlyLine(label: 'Note', value: course.note.isEmpty ? 'Partner course is read-only.' : course.note),
+            _ReadonlyLine(
+              label: 'Weeks',
+              value: '${course.startWeek} - ${course.endWeek}',
+            ),
+            _ReadonlyLine(
+              label: 'Location',
+              value: course.location.isEmpty ? '-' : course.location,
+            ),
+            _ReadonlyLine(
+              label: 'Teacher',
+              value: course.teacher.isEmpty ? '-' : course.teacher,
+            ),
+            _ReadonlyLine(
+              label: 'Note',
+              value: course.note.isEmpty ? 'Partner course is read-only.' : course.note,
+            ),
             const SizedBox(height: 10),
-            Text(
+            const Text(
               'Partner schedule is read-only in this phase.',
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.72),
+                color: CoupleUi.textSecondary,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -719,18 +734,18 @@ class _ReadonlyLine extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: RichText(
         text: TextSpan(
-          children: [
+          children: <TextSpan>[
             TextSpan(
               text: '$label: ',
               style: const TextStyle(
-                color: Color(0xFF9BB0DF),
+                color: CoupleUi.textTertiary,
                 fontWeight: FontWeight.w700,
               ),
             ),
             TextSpan(
               text: value,
               style: const TextStyle(
-                color: Colors.white,
+                color: CoupleUi.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -740,4 +755,3 @@ class _ReadonlyLine extends StatelessWidget {
     );
   }
 }
-

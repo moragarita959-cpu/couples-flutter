@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/ui/couple_ui.dart';
 import '../../domain/entities/song.dart';
 import '../../domain/entities/song_review.dart';
 
@@ -77,18 +78,12 @@ class PlaylistCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: CoupleUi.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: expanded ? preferenceColor.withValues(alpha: 0.32) : const Color(0xFFE7E1EC),
+          color: expanded ? preferenceColor.withValues(alpha: 0.32) : CoupleUi.sectionBorder,
         ),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x1020192F),
-            blurRadius: 16,
-            offset: Offset(0, 6),
-          ),
-        ],
+        boxShadow: CoupleUi.softShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -180,9 +175,8 @@ class PlaylistCard extends StatelessWidget {
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
+              decoration: CoupleUi.nestedCardDecoration(
                 color: const Color(0xFFF8F5FB),
-                borderRadius: BorderRadius.circular(16),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -242,22 +236,20 @@ class PlaylistCard extends StatelessWidget {
                     controller: reviewController,
                     minLines: 4,
                     maxLines: 8,
-                    decoration: const InputDecoration(
+                    decoration: CoupleUi.inputDecoration(
                       labelText: 'Long review',
                       hintText:
                           'Write about the mood, lyrics, memory, or the moment this song reminds you of.',
                       alignLabelWithHint: true,
-                      border: OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: tagController,
                     onSubmitted: (_) => onAddTag(),
-                    decoration: InputDecoration(
+                    decoration: CoupleUi.inputDecoration(
                       labelText: 'Style tags',
                       hintText: 'Add one tag at a time, then tap +',
-                      border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
                         onPressed: onAddTag,
                         icon: const Icon(Icons.add),
@@ -301,6 +293,7 @@ class PlaylistCard extends StatelessWidget {
                       onPressed: () {
                         onSubmitReview();
                       },
+                      style: CoupleUi.primaryButtonStyle(),
                       icon: const Icon(Icons.rate_review_outlined),
                       label: const Text('Save my review'),
                     ),

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/providers.dart';
+import '../../../../core/ui/couple_ui.dart';
 import '../../domain/entities/bill_record.dart';
 
 class BillPage extends ConsumerStatefulWidget {
@@ -112,14 +113,17 @@ class _BillPageState extends ConsumerState<BillPage> {
     final rangeSummary = _summaryForRange(state.summary);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F5FA),
+      backgroundColor: CoupleUi.pageBackground,
       appBar: AppBar(
         title: const Text('Shared bills'),
         centerTitle: true,
+        backgroundColor: CoupleUi.surface,
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
+        child: DecoratedBox(
+          decoration: CoupleUi.pageBackgroundDecoration(),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -187,6 +191,7 @@ class _BillPageState extends ConsumerState<BillPage> {
               ),
             ],
           ),
+          ),
         ),
       ),
     );
@@ -219,17 +224,7 @@ class _SummaryCard extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x12000000),
-            blurRadius: 16,
-            offset: Offset(0, 6),
-          ),
-        ],
-      ),
+      decoration: CoupleUi.sectionCardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -298,10 +293,7 @@ class _SummaryCard extends StatelessWidget {
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF7F3FA),
-              borderRadius: BorderRadius.circular(14),
-            ),
+            decoration: CoupleUi.nestedCardDecoration(),
             child: Row(
               children: <Widget>[
                 const Text(
@@ -418,17 +410,7 @@ class _ComposerCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x10000000),
-            blurRadius: 14,
-            offset: Offset(0, 5),
-          ),
-        ],
-      ),
+      decoration: CoupleUi.sectionCardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -485,21 +467,15 @@ class _ComposerCard extends StatelessWidget {
             inputFormatters: <TextInputFormatter>[
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
             ],
-            decoration: const InputDecoration(
-              labelText: 'Amount',
-              border: OutlineInputBorder(),
-              isDense: true,
-            ),
+            decoration: CoupleUi.inputDecoration(labelText: 'Amount'),
           ),
           const SizedBox(height: 10),
           TextField(
             controller: noteController,
             maxLines: 2,
-            decoration: const InputDecoration(
+            decoration: CoupleUi.inputDecoration(
               labelText: 'Note',
               hintText: 'Optional note for this bill record',
-              border: OutlineInputBorder(),
-              isDense: true,
             ),
           ),
           const SizedBox(height: 12),
@@ -509,12 +485,7 @@ class _ComposerCard extends StatelessWidget {
               onPressed: () {
                 onSubmit();
               },
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFE08E9D),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
+              style: CoupleUi.primaryButtonStyle(),
               child: const Text('Save record'),
             ),
           ),
@@ -545,17 +516,7 @@ class _RecordsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x10000000),
-            blurRadius: 14,
-            offset: Offset(0, 5),
-          ),
-        ],
-      ),
+      decoration: CoupleUi.sectionCardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -587,7 +548,7 @@ class _RecordsCard extends StatelessWidget {
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFBFAFD),
+                    color: CoupleUi.surfaceMuted,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: typeColorValue.withValues(alpha: 0.22),
@@ -692,9 +653,8 @@ class _MetricTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-      decoration: BoxDecoration(
+      decoration: CoupleUi.nestedCardDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
